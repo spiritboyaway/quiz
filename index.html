@@ -155,6 +155,23 @@ canvas{display:block;width:100%;aspect-ratio:16/9;background:#1d2b53;image-rende
 .sheet{width:min(680px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);padding:14px 16px 16px}
 .sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sheet h2{margin:0;font-size:20px;font-weight:900}
+.board-form{margin:10px 0 4px;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--page)}
+.board-form label{display:block;font-weight:900;font-size:14px}
+.board-form .row{display:flex;gap:8px;margin:4px 0}
+.board-form input{flex:1;min-width:0;font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:10px;padding:5px 10px;background:#fff}
+.board-form .btn{font-size:15px;padding:5px 14px;white-space:nowrap}
+.board-form small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+.board-form .b-me{font-size:13.5px;margin:0 0 4px}
+.board-list{list-style:none;margin:8px 0 0;padding:0;max-height:min(52vh,520px);overflow:auto;border-top:2px solid var(--ink)}
+.b-row{display:grid;grid-template-columns:2.4em 1fr auto 4.2em;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px dashed var(--line,#d8d0c0);font-size:15px}
+.b-r{font-family:"Bebas Neue",Impact,sans-serif;font-size:22px;line-height:1;text-align:center}
+.b-n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-n small{font-weight:400;color:var(--muted)}
+.b-f{font-size:14px;min-width:6.4em;text-align:right}.b-lv{font-size:13px;color:var(--muted);text-align:right}
+.b-row.m1 .b-r{color:#c99a1e}.b-row.m2 .b-r{color:#8a8a99}.b-row.m3 .b-r{color:#b06a3b}
+.b-row.me{background:#fff4b8}
+.b-empty,.b-gap{padding:14px 4px;color:var(--muted);text-align:center}
+.b-gap{padding:2px}
 .card-img{display:block;width:100%;max-height:min(62vh,620px);object-fit:contain;margin:10px 0 4px;border:2px solid var(--ink);border-radius:10px;background:var(--page)}
 .card-go{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:10px}
 .card-go .said{flex-basis:100%;margin:0}
@@ -293,7 +310,7 @@ footer a{font-weight:700;color:var(--ink)}
     <h3>常見問題</h3>
     <dl class="faq">
       <dt>沒聽過節目也能玩嗎？</dt><dd>可以。答錯不會怎樣，每題答完都會附上解說和「聽節目怎麼說」的連結，可以直接跳到那一集的那一分鐘。</dd>
-      <dt>題目是從哪裡來的？</dt><dd>AI 讀全部 206 集節目的逐字稿出題，再由主持人審核。逐字稿是自動轉錄的，如果發現題目有錯，歡迎到節目社群告訴我們。</dd>
+      <dt>題目是從哪裡來的？</dt><dd>AI 讀全部 208 集節目的逐字稿出題，再由主持人審核。逐字稿是自動轉錄的，如果發現題目有錯，歡迎到節目社群告訴我們。</dd>
       <dt>需要註冊或下載嗎？</dt><dd>不用。冒險進度只存在你自己的瀏覽器裡，打開網頁就能繼續玩。</dd>
       <dt>還有哪些和節目相關的工具？</dt><dd>可以用 <a href="https://spiritboyaway.github.io/podcast-search/">逐字稿關鍵字搜尋</a> 找到聊過某部作品的那一集，或用 <a href="https://spiritboyaway.github.io/ask-show/">問問節目</a> 以聊天的方式問我們聊過什麼。</dd>
     </dl>
@@ -307,6 +324,21 @@ footer a{font-weight:700;color:var(--ink)}
       <div class="legend"><span><i class="ep lit"></i>已點亮</span><span><i class="ep"></i>還沒點亮</span><span><i class="ep none"></i>還沒有題目</span></div>
       <div class="foot-grid" id="foot-grid"></div>
       <p class="foot-info" id="foot-info"></p>
+    </div>
+  </div>
+
+  <div class="ovl" id="board" hidden role="dialog" aria-modal="true" aria-labelledby="board-h">
+    <div class="sheet">
+      <div class="sheet-top"><h2 id="board-h">排行榜</h2><button class="x" id="board-x" type="button" aria-label="關閉">×</button></div>
+      <p class="sub">比誰闖得遠：依「最高通過關數」排名，同關數時等級高的在前，再同就比誰先達成。</p>
+      <form class="board-form" id="board-form" hidden>
+        <p class="b-me" id="board-me"></p>
+        <label for="board-name">你的名字</label>
+        <div class="row"><input id="board-name" maxlength="12" autocomplete="nickname" placeholder="最多 12 個字"><button class="btn" id="board-send" type="submit">登上排行榜</button></div>
+        <small>名字會公開顯示，請不要填真實姓名。登記過之後，刷新紀錄會自動更新排行榜。</small>
+      </form>
+      <p class="said" id="board-said" role="status"></p>
+      <ol class="board-list" id="board-list"></ol>
     </div>
   </div>
 
@@ -356,11 +388,15 @@ const MONSTERS = [
 let DB = null, QUESTIONS = [];
 // 存檔：lv 等級、exp 經驗值、floor 目前第幾關、best 最多通過幾關、seen 看過的題目、
 //       items 道具數量、perks 天賦、eps 點亮的集數（集數足跡）、lastQuote 上次過關的語錄、combo 最高連擊
-let SAVE = { lv: 1, exp: 0, floor: 1, best: 0, seen: {}, items: {}, perks: {}, eps: {}, lastQuote: -1, stat: {}, combo: 0 };
+let SAVE = { lv: 1, exp: 0, floor: 1, best: 0, seen: {}, items: {}, perks: {}, eps: {}, lastQuote: -1, stat: {}, combo: 0, okN: 0, pid: "", name: "", boardSent: 0 };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch (e) {}
 ["seen", "items", "perks", "eps", "stat"].forEach(k => { if (!SAVE[k] || typeof SAVE[k] !== "object") SAVE[k] = {}; });
 ["lv", "floor"].forEach(k => { SAVE[k] = Math.max(1, Math.floor(+SAVE[k]) || 1); });
-["exp", "best", "combo"].forEach(k => { SAVE[k] = Math.max(0, Math.floor(+SAVE[k]) || 0); });
+["exp", "best", "combo", "okN", "boardSent"].forEach(k => { SAVE[k] = Math.max(0, Math.floor(+SAVE[k]) || 0); });
+// 排行榜用：隨機玩家代號（只存在這個瀏覽器）、累積答對題數（舊存檔用答過的題數當起點）
+if (!/^[a-z0-9]{16,40}$/.test(SAVE.pid || "")){ const a = new Uint8Array(12); crypto.getRandomValues(a); SAVE.pid = [...a].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 24); }
+if (!SAVE.okN) SAVE.okN = Object.keys(SAVE.seen).length;
+if (typeof SAVE.name !== "string") SAVE.name = "";
 function persist(){ try { localStorage.setItem(STORE, JSON.stringify(SAVE)); } catch (e) {} }
 // 遊戲事件（給畫面特效用）：spawn、ask、answer、levelup、down、floor、update、drawStart／drawBg／drawFx／drawEnd
 const HOOK = { list: [], on(f){ this.list.push(f); }, emit(ev, a){ for (const f of this.list){ try { f(ev, a); } catch (e) { console.error(e); } } } };
@@ -694,8 +730,10 @@ function title(){
     <p class="sub">題庫 <b>${QUESTIONS.length}</b> 題，來自 <b>${DB.episodes}</b> 集${SAVE.best ? `　｜　你最多通過 <b>${SAVE.best}</b> 關　<span class="rank">${esc(r.name)}</span>` : ""}</p>
     <div class="go left"><button class="btn" id="go" type="button">${has ? `繼續冒險（第 ${SAVE.floor} 關・LV ${SAVE.lv}）` : "開始冒險"}</button>
     ${SAVE.best ? `<button class="btn alt" id="sh" type="button">分享成績圖</button>` : ""}
+    ${boardOn() ? `<button class="btn alt" id="bd" type="button">排行榜</button>` : ""}
     ${has ? `<button class="link" id="reset" type="button">從第 1 關重新開始</button>` : ""}</div>`);
-  $("#go").onclick = startFloor; if ($("#sh")) $("#sh").onclick = () => openCard("best", SAVE.best);
+  $("#go").onclick = startFloor; if ($("#sh")) $("#sh").onclick = () => openCard("best", SAVE.best); if ($("#bd")) $("#bd").onclick = openBoard;
+  boardAuto();
   if ($("#reset")) $("#reset").onclick = () => {
     say(`<h2 class="msg">確定要重新開始嗎？</h2><p class="sub">等級、天賦、道具會重來，從第 1 關開始。最多通過 ${SAVE.best} 關的紀錄和集數足跡會保留。</p>
       <div class="go left"><button class="btn" id="go" type="button">重新開始</button><button class="btn alt" id="back" type="button">取消</button></div>`);
@@ -726,6 +764,7 @@ function answer(i){
   // 匿名統計答錯率：每位玩家每題只記第一次作答，用了刪去法或問主持人的不算（只送「題目代號＋對或錯」，不記是誰）
   if (!SAVE.stat[q.id]){ SAVE.stat[q.id] = 1; if (!cur.used.cut && !cur.used.ask) countAnswer(q, ok); }
   if (ok){
+    SAVE.okN++;
     G.combo++; G.comboT = 1.2; if (G.combo > SAVE.combo) SAVE.combo = G.combo;
     const crit = G.combo >= critAt(), dmg = crit ? 2 : 1;
     G.heroLunge = 1; m.hurt = 1; m.hp = Math.max(0, m.hp - dmg); float((crit ? "CRIT -" : "-") + dmg, m.x, GROUND - 40, crit ? "#ff7b1c" : "#ffe45c"); G.hit = { x: m.x - 8, y: GROUND - 20, t: 0, big: crit };
@@ -806,8 +845,9 @@ function proceed(){
       say(`<h2 class="msg">第 ${done} 關過關！</h2>
         ${quoteHtml}
         <p class="sub">目前 <b>LV ${SAVE.lv}</b>${newBest ? "，刷新個人紀錄！" : `，個人紀錄是通過 ${SAVE.best} 關。`}　稱號：<span class="rank">${esc(r.name)}</span>${newBest && r.name !== before ? "　← 新稱號！" : ""}</p>
-        <div class="go"><button class="btn alt" id="sh" type="button">分享紀錄</button><button class="btn" id="go" type="button">前往第 ${SAVE.floor} 關 →</button></div><p class="said" id="said"></p>`);
-      $("#go").onclick = startFloor; $("#sh").onclick = () => openCard("clear", done); hud(); $("#go").focus({ preventScroll: true }); return;
+        <div class="go"><button class="btn alt" id="sh" type="button">分享紀錄</button>${boardOn() ? `<button class="btn alt" id="bd" type="button">${newBest && !SAVE.name ? "登上排行榜" : "排行榜"}</button>` : ""}<button class="btn" id="go" type="button">前往第 ${SAVE.floor} 關 →</button></div><p class="said" id="said"></p>`);
+      $("#go").onclick = startFloor; $("#sh").onclick = () => openCard("clear", done); if ($("#bd")) $("#bd").onclick = openBoard;
+      if (newBest && SAVE.name) boardAuto().then(() => { if (SAVE.boardSent === SAVE.best && $("#said")) $("#said").textContent = "排行榜已更新！"; }); hud(); $("#go").focus({ preventScroll: true }); return;
     }
     G.phase = "walk"; G.t = 0; G.cur = null;
     say(`<h2 class="msg">繼續前進……</h2><p class="sub">${G.idx === PER_FLOOR - 1 ? "前面有很強的氣息，頭目要來了！" : `這一關還有 ${PER_FLOOR - G.idx} 隻怪物。`}${G.combo > 1 ? `　目前 ${G.combo} 連擊中。` : ""}</p>`); return;
@@ -836,6 +876,7 @@ $("#foot").addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (!$("#foot").hidden){ if (e.key === "Escape") closeFoot(); return; }
   if (!$("#card").hidden){ if (e.key === "Escape") closeCard(); return; }
+  if (!$("#board").hidden){ if (e.key === "Escape") closeBoard(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
   if (G.phase === "ask" && k >= 0){ e.preventDefault(); answer(k); }
@@ -960,6 +1001,66 @@ $("#card-share").addEventListener("click", async () => {
   if (!CARD.file) return; SFX.blip();
   try { await navigator.share({ files: [CARD.file], text: shareText() }); $("#card-said").textContent = "分享成功，謝謝幫節目宣傳！"; }
   catch (e) { if (!e || e.name !== "AbortError") $("#card-said").textContent = "分享失敗，可以改用「下載圖片」。"; }
+});
+
+/* ---------- 排行榜（Cloudflare Worker；questions.json 的 board 是網址，空白＝不顯示排行榜） ---------- */
+const BOARD = { url: "", loading: false, back: null };
+function boardOn(){ return !!BOARD.url; }
+function boardApi(p){ return BOARD.url.replace(/\/+$/, "") + p; }
+// 刷新紀錄後自動更新排行榜（已經登記過名字才會）
+async function boardAuto(){
+  if (!boardOn() || !SAVE.name || !(SAVE.best > (SAVE.boardSent || 0))) return;
+  try { await boardSubmit(SAVE.name); } catch (e) {}
+}
+async function boardSubmit(name){
+  const r = await fetch(boardApi("/submit"), { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: SAVE.pid, name, best: SAVE.best, lv: SAVE.lv, ok: SAVE.okN }) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) throw new Error(d.message || "排行榜暫時連不上，等一下再試。");
+  SAVE.name = d.name || name; SAVE.boardSent = SAVE.best; persist();
+  return d;
+}
+function boardRow(e){
+  const medal = e.r <= 3 ? ` m${e.r}` : "";
+  return `<li class="b-row${e.me ? " me" : ""}${medal}"><span class="b-r">${e.r}</span><span class="b-n">${esc(e.name)}${e.me ? "<small>（你）</small>" : ""}</span><span class="b-f">通過 <b>${e.best}</b> 關</span><span class="b-lv">LV ${e.lv}</span></li>`;
+}
+async function boardLoad(){
+  const list = $("#board-list"), said = $("#board-said");
+  list.innerHTML = `<li class="b-empty">載入中…</li>`;
+  try {
+    const r = await fetch(boardApi("/board?me=" + encodeURIComponent(SAVE.pid)), { cache: "no-store" });
+    const d = await r.json();
+    if (!d.top || !d.top.length){ list.innerHTML = `<li class="b-empty">還沒有人上榜，搶第一名吧！</li>`; return; }
+    let html = d.top.map(boardRow).join("");
+    if (d.mine && d.mine.r > d.top.length) html += `<li class="b-gap">⋯</li>` + boardRow({ ...d.mine, me: true });
+    list.innerHTML = html;
+    if (d.mine) said.textContent = `你目前是第 ${d.mine.r} 名（共 ${d.total} 人上榜）。`;
+  } catch (e) { list.innerHTML = `<li class="b-empty">排行榜暫時連不上，等一下再試。</li>`; }
+}
+function openBoard(){
+  if (!boardOn()) return;
+  SFX.blip(); BOARD.back = document.activeElement;
+  const form = $("#board-form"), said = $("#board-said");
+  said.textContent = "";
+  if (SAVE.best > 0){
+    form.hidden = false; $("#board-name").value = SAVE.name || "";
+    $("#board-me").innerHTML = `你的紀錄：通過 <b>${SAVE.best}</b> 關・LV ${SAVE.lv}`;
+    $("#board-send").textContent = SAVE.name ? (SAVE.best > (SAVE.boardSent || 0) ? "更新紀錄" : "改名字") : "登上排行榜";
+  } else { form.hidden = true; said.textContent = "通過第 1 關，就能把名字放上排行榜。"; }
+  $("#board").hidden = false; document.body.style.overflow = "hidden"; $("#board-x").focus();
+  boardAuto().finally(boardLoad);
+}
+function closeBoard(){ $("#board").hidden = true; document.body.style.overflow = ""; if (BOARD.back && BOARD.back.focus) BOARD.back.focus({ preventScroll: true }); }
+$("#board-x").addEventListener("click", closeBoard);
+$("#board").addEventListener("click", e => { if (e.target === $("#board")) closeBoard(); });
+$("#board-form").addEventListener("submit", async e => {
+  e.preventDefault(); const btn = $("#board-send"), said = $("#board-said"), name = $("#board-name").value.trim();
+  if (!name){ said.textContent = "先輸入名字吧！"; $("#board-name").focus(); return; }
+  SFX.blip(); btn.disabled = true; said.textContent = "送出中…";
+  try { const d = await boardSubmit(name); said.textContent = d.rank ? `上榜了！你是第 ${d.rank} 名。之後刷新紀錄會自動更新。` : "已送出！"; SFX.sparkle(.3);
+    $("#board-send").textContent = "改名字"; await boardLoad(); if (d.rank) said.textContent = `上榜了！你是第 ${d.rank} 名。之後刷新紀錄會自動更新。`; }
+  catch (err) { said.textContent = err.message; }
+  btn.disabled = false;
 });
 
 /* ---------- 每一格畫面更新 ---------- */
@@ -1644,7 +1745,7 @@ const TROPE = (() => {
 fetch("questions.json?v=" + Math.floor(Date.now() / 3600000)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
   QUESTIONS = (d.questions || []).filter(q => q && q.q && Array.isArray(q.a) && q.a.length === 4);
   if (!QUESTIONS.length) throw 0;
-  DB = d; loadCounter(d.gc); if (d.built) $("#built").textContent = "・題庫更新：" + d.built + (d.pending ? `（其中 ${d.pending} 題主持人還在審核中）` : "");
+  DB = d; BOARD.url = /^https:\/\//.test(d.board || "") ? d.board : ""; loadCounter(d.gc); if (d.built) $("#built").textContent = "・題庫更新：" + d.built + (d.pending ? `（其中 ${d.pending} 題主持人還在審核中）` : "");
   checkSprites(); makeIcons(); title(); requestAnimationFrame(frame);
 }).catch(() => { say('<p class="sub">題庫還在準備中，晚點再來！</p>'); });
 </script>
